@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartDairy – Milk Diary</title>
+
+    <link rel="manifest" href="manifest.json" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js" defer></script>
+    <script src="js/script.js" defer></script>
+</head>
+<body class="theme-light">
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="sidebar__brand">
+                <span class="sidebar__logo-circle">
+                    <i class="bx bx-droplet"></i>
+                </span>
+                <div>
+                    <div class="sidebar__title">SmartDairy</div>
+                    <div class="sidebar__subtitle">Milk Diary</div>
+                </div>
+            </div>
+
+            <nav class="sidebar__nav">
+                <!-- Primary action: keep only Milk Entry in main sidebar -->
+                <button class="nav-link active" data-view="entriesView">
+                    <i class="bx bx-cart-alt"></i>
+                    <span>Milk Entry</span>
+                </button>
+
+                <!-- Overflow menu for all other views -->
+                <div class="nav-more">
+                    <button class="nav-link nav-link--icon-only" id="navMoreToggle" aria-label="More options">
+                        <i class="bx bx-dots-vertical-rounded"></i>
+                        <span>More</span>
+                    </button>
+                    <div class="nav-more__menu" id="navMoreMenu">
+                        <button class="nav-link" data-view="dashboardView">
+                            <i class="bx bx-grid-alt"></i>
+                            <span>Dashboard</span>
+                        </button>
+                        <button class="nav-link" data-view="customersView">
+                            <i class="bx bx-user"></i>
+                            <span>Customers</span>
+                        </button>
+                        <button class="nav-link" data-view="reportsView">
+                            <i class="bx bx-file"></i>
+                            <span>Reports</span>
+                        </button>
+                        <button class="nav-link" data-view="analyticsView">
+                            <i class="bx bx-line-chart"></i>
+                            <span>Analytics</span>
+                        </button>
+                        <button class="nav-link" data-view="settingsView">
+                            <i class="bx bx-cog"></i>
+                            <span>Settings</span>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="sidebar__footer">
+                <small id="offlineBadge" class="badge badge--offline hidden">
+                    <i class="bx bx-wifi-off"></i> Offline
+                </small>
+                <small id="syncStatus" class="badge">
+                    <i class="bx bx-cloud"></i> Sync idle
+                </small>
+            </div>
+        </aside>
+
+        <div class="main">
+            <header class="topbar">
+                <button class="topbar__menu-btn" id="mobileMenuToggle">
+                    <i class="bx bx-menu"></i>
+                </button>
+                <div>
+                    <h1 class="topbar__title">Milk Entry</h1>
+                    <p class="topbar__subtitle">Quickly add today’s milk collection</p>
+                </div>
+                <div class="topbar__actions">
+                    <!-- Theme / Night mode removed as requested -->
+                </div>
+            </header>
+
+            <main class="content">
+                <!-- Dashboard View -->
+                <section id="dashboardView" class="view">
+                    <div class="grid grid--dashboard">
+                        <article class="card" data-card-key="todayMilkCard">
+                            <div class="card__header">
+                                <h2 class="card__title">Today’s Milk</h2>
+                                <i class="bx bx-droplet card__icon"></i>
+                            </div>
+                            <div class="card__body">
+                                <div class="metric">
+                                    <span id="todayMilk" class="metric__value">0</span>
+                                    <span class="metric__unit">L</span>
+                                </div>
+                                <p class="metric__hint">Collected so far today</p>
+                            </div>
+                        </article>
+
+                        <article class="card" data-card-key="todayAmountCard">
+                            <div class="card__header">
+                                <h2 class="card__title">Today’s Amount</h2>
+                                <i class="bx bx-rupee card__icon"></i>
+                            </div>
+                            <div class="card__body">
+                                <div class="metric">
+                                    <span class="metric__prefix">₹</span>
+                                    <span id="todayAmount" class="metric__value">0</span>
+                                </div>
+                                <p class="metric__hint">Total payable for today</p>
+                            </div>
+                        </article>
+
+                        <article class="card" data-card-key="totalCustomersCard">
+                            <div class="card__header">
+                                <h2 class="card__title">Total Customers</h2>
+                                <i class="bx bx-user card__icon"></i>
+                            </div>
+                            <div class="card__body">
+                                <div class="metric">
+                                    <span id="totalCustomers" class="metric__value">0</span>
+                                </div>
+                                <p class="metric__hint">Active dairy customers</p>
+                            </div>
+                        </article>
+
+                        <article class="card" data-card-key="quickActionsCard">
+                            <div class="card__header">
+                                <h2 class="card__title">Quick Actions</h2>
+                                <i class="bx bx-bolt-circle card__icon"></i>
+                            </div>
+                            <div class="card__body card__body--actions">
+                                <button class="chip-button" data-open-modal="entryModal">
+                                    <i class="bx bx-plus-circle"></i>
+                                    Add Milk Entry
+                                </button>
+                                <button class="chip-button" data-open-modal="customerModal">
+                                    <i class="bx bx-user-plus"></i>
+                                    Add Customer
+                                </button>
+                                <button class="chip-button" data-view-link="reportsView">
+                                    <i class="bx bx-file"></i>
+                                    View Reports
+                                </button>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="grid grid--two">
+                        <article class="card">
+                            <div class="card__header">
+                                <h2 class="card__title">Monthly Milk Trend</h2>
+                            </div>
+                            <div class="card__body">
+                                <canvas id="monthlyMilkChart"></canvas>
+                            </div>
+                        </article>
+
+                        <article class="card">
+                            <div class="card__header">
+                                <h2 class="card__title">Top Customers</h2>
+                            </div>
+                            <div class="card__body">
+                                <ul id="topCustomersList" class="list list--striped"></ul>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- Milk Entry View (default front view) -->
+                <section id="entriesView" class="view view--active">
+                    <div class="view__header">
+                        <h2>Milk Entries</h2>
+                        <button class="pill-button" data-open-modal="entryModal">
+                            <i class="bx bx-plus"></i>
+                            New Entry
+                        </button>
+                    </div>
+
+                    <div class="card card--compact">
+                        <div class="card__body card__body--toolbar">
+                            <div class="toolbar-group">
+                                <label class="field">
+                                    <span class="field__label">Customer</span>
+                                    <select id="filterCustomer" class="field__input"></select>
+                                </label>
+                                <label class="field">
+                                    <span class="field__label">Month</span>
+                                    <input type="month" id="filterMonth" class="field__input" />
+                                </label>
+                            </div>
+                            <div class="toolbar-group">
+                                <button id="bulkDeleteButton" class="ghost-button">
+                                    <i class="bx bx-trash"></i>
+                                    Bulk delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card__body card__body--table">
+                            <table class="table" id="entriesTable">
+                                <thead>
+                                    <tr>
+                                        <th>
+                                            <input type="checkbox" id="selectAllEntries" />
+                                        </th>
+                                        <th>Date</th>
+                                        <th>Session</th>
+                                        <th>Customer</th>
+                                        <th>Animal</th>
+                                        <th>Milk (L)</th>
+                                        <th>Rate</th>
+                                        <th>Total</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="entriesTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Customers View -->
+                <section id="customersView" class="view">
+                    <div class="view__header">
+                        <h2>Customers</h2>
+                        <button class="pill-button" data-open-modal="customerModal">
+                            <i class="bx bx-user-plus"></i>
+                            Add Customer
+                        </button>
+                    </div>
+
+                    <div class="card card--compact">
+                        <div class="card__body card__body--toolbar">
+                            <label class="field field--grow">
+                                <span class="field__label">Search</span>
+                                <input type="search" id="customerSearch" class="field__input" placeholder="Search by name or phone" />
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid--two">
+                        <article class="card">
+                            <div class="card__body card__body--table">
+                                <table class="table" id="customersTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Phone</th>
+                                            <th>Default Rate</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="customersTableBody"></tbody>
+                                </table>
+                            </div>
+                        </article>
+
+                        <article class="card">
+                            <div class="card__header">
+                                <h2 class="card__title">Customer Details</h2>
+                            </div>
+                            <div class="card__body">
+                                <div id="customerDetailsPanel" class="customer-details">
+                                    <p class="empty-state">Select a customer to see history.</p>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- Reports View -->
+                <section id="reportsView" class="view">
+                    <div class="view__header">
+                        <h2>Monthly Reports</h2>
+                    </div>
+
+                    <div class="card card--compact">
+                        <div class="card__body card__body--toolbar">
+                            <label class="field">
+                                <span class="field__label">Select month</span>
+                                <input type="month" id="reportMonth" class="field__input" />
+                            </label>
+                            <div class="toolbar-group">
+                                <button id="showMonthlyReportButton" class="pill-button">
+                                    <i class="bx bx-show"></i>
+                                    Show
+                                </button>
+                                <button id="downloadCSVButton" class="ghost-button">
+                                    <i class="bx bx-download"></i>
+                                    Export CSV
+                                </button>
+                                <button id="generateBillButton" class="ghost-button">
+                                    <i class="bx bx-file"></i>
+                                    Generate Bill
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid--three">
+                        <article class="card">
+                            <div class="card__header">
+                                <h2 class="card__title">Monthly Milk</h2>
+                            </div>
+                            <div class="card__body">
+                                <div class="metric">
+                                    <span id="monthMilk" class="metric__value">0</span>
+                                    <span class="metric__unit">L</span>
+                                </div>
+                            </div>
+                        </article>
+                        <article class="card">
+                            <div class="card__header">
+                                <h2 class="card__title">Monthly Amount</h2>
+                            </div>
+                            <div class="card__body">
+                                <div class="metric">
+                                    <span class="metric__prefix">₹</span>
+                                    <span id="monthAmount" class="metric__value">0</span>
+                                </div>
+                            </div>
+                        </article>
+                        <article class="card">
+                            <div class="card__header">
+                                <h2 class="card__title">Entries</h2>
+                            </div>
+                            <div class="card__body">
+                                <div class="metric">
+                                    <span id="monthEntries" class="metric__value">0</span>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+
+                    <article class="card">
+                        <div class="card__header">
+                            <h2 class="card__title">Monthly Bill (per customer)</h2>
+                        </div>
+                        <div class="card__body card__body--table">
+                            <table class="table" id="monthlyBillTable">
+                                <thead>
+                                    <tr>
+                                        <th>Customer</th>
+                                        <th>Total Milk (L)</th>
+                                        <th>Total Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="monthlyBillTableBody"></tbody>
+                            </table>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- Analytics View -->
+                <section id="analyticsView" class="view">
+                    <div class="view__header">
+                        <h2>Charts & Analytics</h2>
+                    </div>
+
+                    <div class="grid grid--two">
+                        <article class="card">
+                            <div class="card__header">
+                                <h2 class="card__title">Daily Milk Chart</h2>
+                            </div>
+                            <div class="card__body">
+                                <canvas id="dailyMilkChart"></canvas>
+                            </div>
+                        </article>
+
+                        <article class="card">
+                            <div class="card__header">
+                                <h2 class="card__title">Customer Contribution</h2>
+                            </div>
+                            <div class="card__body">
+                                <canvas id="customerContributionChart"></canvas>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- Settings View -->
+                <section id="settingsView" class="view">
+                    <div class="view__header">
+                        <h2>Settings</h2>
+                    </div>
+
+                    <div class="grid grid--two">
+                        <article class="card">
+                            <div class="card__header">
+                                <h2 class="card__title">Dashboard</h2>
+                            </div>
+                            <div class="card__body settings-group">
+                                <div class="settings-subgroup">
+                                    <p class="settings-subgroup__title">Dashboard cards</p>
+                                    <label class="checkbox">
+                                        <input type="checkbox" data-card-toggle="todayMilkCard" checked />
+                                        <span>Today’s milk</span>
+                                    </label>
+                                    <label class="checkbox">
+                                        <input type="checkbox" data-card-toggle="todayAmountCard" checked />
+                                        <span>Today’s amount</span>
+                                    </label>
+                                    <label class="checkbox">
+                                        <input type="checkbox" data-card-toggle="totalCustomersCard" checked />
+                                        <span>Total customers</span>
+                                    </label>
+                                    <label class="checkbox">
+                                        <input type="checkbox" data-card-toggle="quickActionsCard" checked />
+                                        <span>Quick actions</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </article>
+
+                        <article class="card">
+                            <div class="card__header">
+                                <h2 class="card__title">Cloud & Data</h2>
+                            </div>
+                            <div class="card__body settings-group">
+                                <label class="toggle">
+                                    <input type="checkbox" id="settingsCloudSync" />
+                                    <span class="toggle__track">
+                                        <span class="toggle__thumb"></span>
+                                    </span>
+                                    <span class="toggle__label">Enable cloud sync (Firebase)</span>
+                                </label>
+
+                                <div class="settings-subgroup">
+                                    <p class="settings-subgroup__title">Backup & Restore</p>
+                                    <button id="backupDataButton" class="ghost-button">
+                                        <i class="bx bx-download"></i>
+                                        Backup data (JSON)
+                                    </button>
+                                    <label class="ghost-button ghost-button--file">
+                                        <i class="bx bx-upload"></i>
+                                        Restore from file
+                                        <input type="file" id="restoreDataInput" accept="application/json" hidden />
+                                    </label>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <button class="fab" id="fabAddEntry" aria-label="Add milk entry">
+        <i class="bx bx-plus"></i>
+    </button>
+
+    <!-- Entry Modal -->
+    <div class="modal" id="entryModal" aria-hidden="true">
+        <div class="modal__backdrop" data-close-modal></div>
+        <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+            <header class="modal__header">
+                <h2 id="entryModalTitle">Milk Entry</h2>
+                <button class="icon-button" data-close-modal>
+                    <i class="bx bx-x"></i>
+                </button>
+            </header>
+            <div class="modal__body">
+                <form id="entryForm">
+                    <input type="hidden" id="entryId" />
+                    <div class="grid grid--two">
+                        <label class="field">
+                            <span class="field__label">Customer</span>
+                            <select id="entryCustomer" class="field__input" required></select>
+                        </label>
+                        <label class="field">
+                            <span class="field__label">Date</span>
+                            <input type="date" id="entryDate" class="field__input" required />
+                        </label>
+                    </div>
+
+                    <div class="grid grid--three">
+                        <label class="field">
+                            <span class="field__label">Milk (L)</span>
+                            <input type="number" id="entryMilk" class="field__input" min="0" step="0.1" required />
+                        </label>
+                        <label class="field">
+                            <span class="field__label">Rate</span>
+                            <input type="number" id="entryRate" class="field__input" min="0" step="0.1" required />
+                        </label>
+                        <label class="field">
+                            <span class="field__label">Session</span>
+                            <select id="entrySession" class="field__input">
+                                <option value="AM">AM</option>
+                                <option value="PM">PM</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="grid grid--two">
+                        <label class="field">
+                            <span class="field__label">Animal</span>
+                            <select id="entryAnimal" class="field__input">
+                                <option value="cow">Cow</option>
+                                <option value="buffalo">Buffalo</option>
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span class="field__label">Total (auto)</span>
+                            <input type="text" id="entryTotal" class="field__input" readonly />
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <footer class="modal__footer">
+                <button class="ghost-button" data-close-modal>Cancel</button>
+                <button class="pill-button" id="saveEntryButton">
+                    <i class="bx bx-save"></i>
+                    Save Entry
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Customer Modal -->
+    <div class="modal" id="customerModal" aria-hidden="true">
+        <div class="modal__backdrop" data-close-modal></div>
+        <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="customerModalTitle">
+            <header class="modal__header">
+                <h2 id="customerModalTitle">Customer</h2>
+                <button class="icon-button" data-close-modal>
+                    <i class="bx bx-x"></i>
+                </button>
+            </header>
+            <div class="modal__body">
+                <form id="customerForm">
+                    <input type="hidden" id="customerId" />
+                    <label class="field">
+                        <span class="field__label">Name</span>
+                        <input type="text" id="customerName" class="field__input" required />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">Phone</span>
+                        <input type="tel" id="customerPhone" class="field__input" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">Default Rate</span>
+                        <input type="number" id="customerRate" class="field__input" min="0" step="0.1" />
+                    </label>
+                    <label class="field">
+                        <span class="field__label">Address / Note</span>
+                        <textarea id="customerNote" class="field__input field__input--textarea" rows="2"></textarea>
+                    </label>
+                </form>
+            </div>
+            <footer class="modal__footer">
+                <button class="ghost-button" data-close-modal>Cancel</button>
+                <button class="pill-button" id="saveCustomerButton">
+                    <i class="bx bx-save"></i>
+                    Save Customer
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div class="modal" id="confirmModal" aria-hidden="true">
+        <div class="modal__backdrop" data-close-modal></div>
+        <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+            <header class="modal__header">
+                <h2 id="confirmModalTitle">Confirm</h2>
+                <button class="icon-button" data-close-modal>
+                    <i class="bx bx-x"></i>
+                </button>
+            </header>
+            <div class="modal__body">
+                <p id="confirmModalMessage">Are you sure?</p>
+            </div>
+            <footer class="modal__footer">
+                <button class="ghost-button" data-close-modal>No</button>
+                <button class="pill-button" id="confirmModalYes">
+                    Yes
+                </button>
+            </footer>
+        </div>
+    </div>
+</body>
+</html>
